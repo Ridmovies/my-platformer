@@ -4,54 +4,70 @@
   padding: 0;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100dvh; /* Учитывает адресную строку мобильного браузера */
+  background-color: #121212;
+  overflow: hidden;
+  font-family: sans-serif;
+  touch-action: none;
 }
 
 body {
-  background-color: #121212;
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
-  overflow: hidden;
-  font-family: sans-serif;
 }
 
 #gameContainer {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 800px;
-  max-width: 100%;
-  max-height: 100vh;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
+  width: 100%;
+  max-width: 800px;
+  height: 100dvh;
+  max-height: 100dvh;
   background-color: #181825;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
 }
 
-/* Верхняя панель HUD над игровым полем */
+/* На ПК ограничиваем высоту контейнера по контенту */
+@media (hover: hover) and (pointer: fine) {
+  #gameContainer {
+    height: auto;
+  }
+}
+
+/* Верхняя панель HUD */
 #hud {
+  flex-shrink: 0;
   width: 100%;
   background-color: #181825;
-  border-bottom: 2px solid #313244;
-  padding: 8px 14px;
+  border-bottom: 1px solid #313244;
+  padding: 6px 12px;
   color: #cdd6f4;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  z-index: 5;
 }
 
 .hud-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .hud-stats {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  font-size: 16px;
+  gap: 8px;
+  font-size: 14px;
   font-weight: bold;
 }
 
@@ -59,11 +75,17 @@ body {
   color: #585b70;
 }
 
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .speed-bar-bg {
-  width: 120px;
-  height: 10px;
+  width: 90px;
+  height: 8px;
   background: #313244;
-  border-radius: 5px;
+  border-radius: 4px;
   overflow: hidden;
 }
 
@@ -71,7 +93,6 @@ body {
   width: 0%;
   height: 100%;
   background: #89b4fa;
-  transition: background-color 0.1s;
 }
 
 #hudSpeedFill.max-speed {
@@ -79,38 +100,147 @@ body {
 }
 
 .hud-desc {
-  font-size: 13px;
+  font-size: 12px;
   color: #a6adc8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hud-desc:empty {
   display: none;
 }
 
-#gameCanvas {
-  display: block;
-  background-color: #1e1e2e;
+/* Обёртка холста */
+#canvasWrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   width: 100%;
-  height: auto;
-  touch-action: none;
+  min-height: 0;
+  background-color: #1e1e2e;
 }
 
+#gameCanvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+
+/* Панель сенсорных кнопок (в вертикальном режиме занимает нижнее пространство) */
+#touchControls {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background-color: #181825;
+  z-index: 6;
+}
+
+/* Скрываем экранные кнопки на обычных ПК с мышкой */
+@media (hover: hover) and (pointer: fine) {
+  #touchControls {
+    display: none !important;
+  }
+}
+
+.touch-dpad {
+  display: flex;
+  gap: 16px;
+}
+
+.touch-btn {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: rgba(49, 50, 68, 0.85);
+  border: 2px solid rgba(137, 180, 250, 0.6);
+  color: #cdd6f4;
+  font-size: 28px;
+  font-weight: bold;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.touch-btn.active {
+  background: rgba(137, 180, 250, 0.5);
+  border-color: #f9e2af;
+  transform: scale(0.95);
+}
+
+.touch-jump {
+  width: 84px;
+  height: 84px;
+  border-color: rgba(243, 139, 168, 0.7);
+}
+
+/* Адаптация под горизонтальный экран (Landscape) на телефоне */
+@media (orientation: landscape) and (max-height: 600px) {
+  #gameContainer {
+    max-width: 100%;
+  }
+
+  #hud {
+    padding: 3px 10px;
+  }
+
+  .hud-desc {
+    display: none; /* В альбомной ориентации скрываем описание, чтобы дать максимум места игре */
+  }
+
+  #canvasWrapper {
+    flex: 1;
+    height: 100%;
+  }
+
+  #gameCanvas {
+    width: auto;
+    height: 100%;
+  }
+
+  /* В горизонтальном режиме кнопки ложатся поверх углов экрана */
+  #touchControls {
+    position: absolute;
+    inset: auto 0 10px 0;
+    background: transparent;
+    pointer-events: none;
+    padding: 0 18px;
+  }
+
+  .touch-btn {
+    pointer-events: auto;
+    width: 62px;
+    height: 62px;
+    font-size: 22px;
+    background: rgba(49, 50, 68, 0.45);
+  }
+
+  .touch-jump {
+    width: 68px;
+    height: 68px;
+  }
+}
+
+/* Стартовое меню */
 #levelMenu {
   position: absolute;
   inset: 0;
-  min-height: 450px;
-  background: rgba(17, 17, 27, 0.94);
+  background: rgba(17, 17, 27, 0.95);
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   color: #cdd6f4;
   z-index: 10;
 }
 
 #levelMenu h1 {
-  font-size: 28px;
+  font-size: 26px;
   color: #f38ba8;
 }
 
@@ -122,7 +252,7 @@ body {
 
 #levelInput {
   width: 90px;
-  padding: 12px;
+  padding: 10px;
   font-size: 18px;
   font-weight: bold;
   text-align: center;
@@ -135,49 +265,33 @@ body {
   -webkit-user-select: text;
 }
 
-#levelInput:focus {
-  border-color: #f9e2af;
-}
-
 .level-btn {
   background: #313244;
   color: #cdd6f4;
   border: 2px solid #89b4fa;
   border-radius: 8px;
-  padding: 12px 20px;
+  padding: 10px 20px;
   font-size: 16px;
   font-weight: bold;
   cursor: pointer;
-  transition: transform 0.1s, background 0.15s;
-}
-
-.level-btn:hover,
-.level-btn:active {
-  background: #89b4fa;
-  color: #11111b;
-  transform: scale(1.04);
 }
 
 .error-text {
   color: #f38ba8;
   font-weight: bold;
-  font-size: 16px;
-  min-height: 22px;
+  font-size: 15px;
+  min-height: 20px;
 }
 
-#menuBtn {
+#menuBtn, #fullscreenBtn {
   background: #313244;
   color: #cdd6f4;
   border: 1px solid #9399b2;
   border-radius: 6px;
-  padding: 5px 12px;
-  font-size: 14px;
+  padding: 4px 10px;
+  font-size: 13px;
   font-weight: bold;
   cursor: pointer;
-}
-
-#menuBtn:hover {
-  background: #45475a;
 }
 
 .hidden {

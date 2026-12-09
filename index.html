@@ -2,13 +2,15 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>2D Platformer Prototype</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="gameContainer">
-    <!-- Верхняя панель HUD вне игрового поля -->
+    <!-- Верхняя панель HUD -->
     <header id="hud" class="hidden">
       <div class="hud-top">
         <div class="hud-stats">
@@ -19,14 +21,29 @@
             <div id="hudSpeedFill"></div>
           </div>
         </div>
-        <button id="menuBtn">Меню</button>
+        <div class="hud-actions">
+          <button id="fullscreenBtn" title="На весь экран">⛶</button>
+          <button id="menuBtn">Меню</button>
+        </div>
       </div>
       <div id="hudDesc" class="hud-desc"></div>
     </header>
 
-    <canvas id="gameCanvas"></canvas>
+    <!-- Игровое поле -->
+    <div id="canvasWrapper">
+      <canvas id="gameCanvas"></canvas>
+    </div>
 
-    <!-- Стартовый экран выбора уровня по номеру -->
+    <!-- Сенсорные кнопки управления (показываются на тач-устройствах) -->
+    <div id="touchControls" class="hidden">
+      <div class="touch-dpad">
+        <button id="btnLeft" class="touch-btn" type="button">◀</button>
+        <button id="btnRight" class="touch-btn" type="button">▶</button>
+      </div>
+      <button id="btnJump" class="touch-btn touch-jump" type="button">▲</button>
+    </div>
+
+    <!-- Стартовый экран выбора уровня -->
     <div id="levelMenu">
       <h1>2D Платформер</h1>
       <p>Введите номер уровня:</p>

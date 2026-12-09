@@ -10,24 +10,26 @@ import { PrimitiveRenderer } from './render/primitiveRenderer.js';
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-// Элементы меню
+// Элементы стартового меню
 const levelMenu = document.getElementById('levelMenu');
 const levelInput = document.getElementById('levelInput');
 const startLevelBtn = document.getElementById('startLevelBtn');
 const levelError = document.getElementById('levelError');
 
-// Элементы верхней панели HUD
+// Элементы верхней панели HUD и мобильного управления
 const hud = document.getElementById('hud');
 const hudTitle = document.getElementById('hudTitle');
 const hudScore = document.getElementById('hudScore');
 const hudSpeedFill = document.getElementById('hudSpeedFill');
 const hudDesc = document.getElementById('hudDesc');
 const menuBtn = document.getElementById('menuBtn');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+const touchControls = document.getElementById('touchControls');
 
 canvas.width = CONFIG.CANVAS_WIDTH;
 canvas.height = CONFIG.CANVAS_HEIGHT;
 
-const input = new InputHandler(canvas);
+const input = new InputHandler();
 const camera = new Camera();
 const renderer = new PrimitiveRenderer(ctx);
 
@@ -65,6 +67,15 @@ function initMenu() {
   });
 
   menuBtn.addEventListener('click', showMenu);
+
+  // Полноэкранный режим для мобильных браузеров (убирает адресную строку Chrome)
+  fullscreenBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.();
+    }
+  });
 }
 
 function showError(message) {
@@ -77,6 +88,7 @@ function showMenu() {
   levelError.classList.add('hidden');
   levelMenu.classList.remove('hidden');
   hud.classList.add('hidden');
+  touchControls.classList.add('hidden');
   levelInput.focus();
 }
 
@@ -103,7 +115,6 @@ async function startLevel(number) {
   player = new Player(level.spawn.x, level.spawn.y);
   enemies = level.enemySpawns.map((pos) => new Enemy(pos.x, pos.y));
 
-  // Заполняем шапку HUD данными текущего уровня
   hudTitle.textContent = level.title;
   hudDesc.textContent = level.description;
   updateHUD();
@@ -113,6 +124,7 @@ async function startLevel(number) {
   levelError.classList.add('hidden');
   levelMenu.classList.add('hidden');
   hud.classList.remove('hidden');
+  touchControls.classList.remove('hidden');
   return true;
 }
 

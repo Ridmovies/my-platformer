@@ -1,21 +1,20 @@
 export class InputHandler {
-  constructor(canvas) {
-    this.canvas = canvas;
-
+  constructor() {
     this.keys = {
       left: false,
       right: false,
-      jump: false,        // Кнопка зажата сейчас
-      jumpPressed: false, // Кнопка была нажата в этом кадре (одиночный триггер)
+      jump: false,
+      jumpPressed: false,
     };
 
-    this.activeTouches = new Map();
+    this.btnLeft = document.getElementById('btnLeft');
+    this.btnRight = document.getElementById('btnRight');
+    this.btnJump = document.getElementById('btnJump');
 
     this.#bindKeyboard();
     this.#bindTouch();
   }
 
-  // Сбрасываем одноразовые события в конце каждого кадра
   consumeFrameInputs() {
     this.keys.jumpPressed = false;
   }
@@ -34,7 +33,6 @@ export class InputHandler {
         case 'ArrowUp':
         case 'KeyW':
         case 'Space':
-          // Срабатывает только при новом нажатии, игнорируя удержание клавиши
           if (!this.keys.jump && !e.repeat) {
             this.keys.jumpPressed = true;
           }
@@ -63,51 +61,69 @@ export class InputHandler {
   }
 
   #bindTouch() {
-    const updateTouches = (e) => {
+    const updateFromTouches = (e) => {
+      // Не перехватываем клики по полям ввода и кнопкам меню
+      if (e.target.closest('#levelMenu') || e.target.closest('#hud')) {
+        return;
+      }
+
       e.preventDefault();
-      this.activeTouches.clear();
+
+      let left = false;
+      let right = false;
+      let jump = false;
+
+      const leftRect = this.btnLeft?.getBoundingClientRect();
+      const rightRect = this.btnRight?.getBoundingClientRect();
+      const jumpRect = this.btnJump?.getBoundingClientRect();
 
       for (let i = 0; i < e.touches.length; i++) {
-        const touch = e.touches[i];
-        this.activeTouches.set(touch.identifier, {
-          x: touch.clientX,
-          y: touch.clientY,
-        });
+        const t = e.touches[i];
+        const x = t.clientX;
+        const y = t.clientY;
+
+        // Проверяем попадание в кнопки с запасом 15px вокруг каждой кнопки
+        const pad = 15;
+        if (leftRect && this.#isInside(x, y, leftRect, pad)) {
+          left = true;
+        } else if (rightRect && this.#isInside(x, y, rightRect, pad)) {
+          right = true;
+        } else if (jumpRect && this.#isInside(x, y, jumpRect, pad)) {
+          jump = true;
+        } else {
+          // Если нажали мимо кнопок (в любом месте экрана): левая половина — шаг, правая — прыжок
+          if (x < window.innerWidth * 0.25) left = true;
+          else if (x < window.innerWidth * 0.5) right = true;
+          else jump = true;
+        }
       }
 
-      this.#recalculateTouchState();
+      if (jump && !this.keys.jump) {
+        this.keys.jumpPressed = true;
+      }
+
+      this.keys.left = left;
+      this.keys.right = right;
+      this.keys.jump = jump;
+
+      // Подсвечиваем нажатые кнопки
+      this.btnLeft?.classList.toggle('active', left);
+      this.btnRight?.classList.toggle('active', right);
+      this.btnJump?.classList.toggle('active', jump);
     };
 
-    this.canvas.addEventListener('touchstart', updateTouches, { passive: false });
-    this.canvas.addEventListener('touchmove', updateTouches, { passive: false });
-    this.canvas.addEventListener('touchend', updateTouches, { passive: false });
-    this.canvas.addEventListener('touchcancel', updateTouches, { passive: false });
+    document.addEventListener('touchstart', updateFromTouches, { passive: false });
+    document.addEventListener('touchmove', updateFromTouches, { passive: false });
+    document.addEventListener('touchend', updateFromTouches, { passive: false });
+    document.addEventListener('touchcancel', updateFromTouches, { passive: false });
   }
 
-  #recalculateTouchState() {
-    let left = false;
-    let right = false;
-    let jump = false;
-
-    const screenWidth = window.innerWidth;
-
-    for (const touch of this.activeTouches.values()) {
-      if (touch.x < screenWidth * 0.25) {
-        left = true;
-      } else if (touch.x < screenWidth * 0.5) {
-        right = true;
-      } else {
-        jump = true;
-      }
-    }
-
-    // Фиксируем момент нового тапа по правой зоне экрана
-    if (jump && !this.keys.jump) {
-      this.keys.jumpPressed = true;
-    }
-
-    this.keys.left = left;
-    this.keys.right = right;
-    this.keys.jump = jump;
+  #isInside(x, y, rect, pad) {
+    return (
+      x >= rect.left - pad &&
+      x <= rect.right + pad &&
+      y >= rect.top - pad &&
+      y <= rect.bottom + pad
+    );
   }
 }
