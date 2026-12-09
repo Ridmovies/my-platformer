@@ -3,24 +3,38 @@ import { PrimitiveRenderer } from './primitiveRenderer.js';
 import { SpriteLoader } from './spriteLoader.js';
 import { drawPlayerSprite } from './sprites/playerSprite.js';
 import { drawCoinSprite } from './sprites/coinSprite.js';
+import { drawBlockSprite } from './sprites/blockSprite.js';
+import { drawSpikeSprite } from './sprites/spikeSprite.js';
+import { drawEnemySprite } from './sprites/enemySprite.js';
 
 export class SpriteRenderer extends PrimitiveRenderer {
   constructor(ctx) {
     super(ctx);
     this.loader = new SpriteLoader();
 
-    // Подключаем нужные картинки
+    // Подключаем спрайты (если файла ещё нет в assets/images/ — сработает примитив)
     this.loader.load('player', './assets/images/player.png');
     this.loader.load('coin', './assets/images/coin.png');
+    this.loader.load('block', './assets/images/block.png');
+    this.loader.load('spike', './assets/images/spike.png');
+    this.loader.load('enemy', './assets/images/enemy.png');
   }
 
   drawLevel(level, camera) {
-    // Рисуем базовый уровень примитивами
-    super.drawLevel(level, camera);
-
-    // Если загружен спрайт монетки — заменяем жёлтые кружки на картинку
     const coinImg = this.loader.get('coin');
-    if (!coinImg) return;
+    const blockImg = this.loader.get('block');
+    const spikeImg = this.loader.get('spike');
+
+    // Собираем ID тайлов, для которых уже есть картинки
+    const skipIds = new Set();
+    if (coinImg) skipIds.add(CONFIG.TILES.COIN);
+    if (blockImg) skipIds.add(CONFIG.TILES.BLOCK);
+    if (spikeImg) skipIds.add(CONFIG.TILES.SPIKE);
+
+    // Рисуем примитивами только те тайлы, у которых ещё нет картинок
+    super.drawLevel(level, camera, skipIds);
+
+    if (skipIds.size === 0) return;
 
     const ts = CONFIG.TILE_SIZE;
     const startCol = Math.max(0, Math.floor(camera.x / ts));
@@ -30,14 +44,14 @@ export class SpriteRenderer extends PrimitiveRenderer {
 
     for (let row = startRow; row <= endRow; row++) {
       for (let col = startCol; col <= endCol; col++) {
-        if (level.grid[row][col] === CONFIG.TILES.COIN) {
-          // Очищаем дефолтный кружок под монеткой и рисуем спрайт
-          const x = Math.round(col * ts - camera.x);
-          const y = Math.round(row * ts - camera.y);
-          this.ctx.fillStyle = CONFIG.COLORS.BACKGROUND;
-          this.ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
+        const tileId = level.grid[row][col];
 
+        if (tileId === CONFIG.TILES.COIN && coinImg) {
           drawCoinSprite(this.ctx, coinImg, col, row, camera);
+        } else if (tileId === CONFIG.TILES.BLOCK && blockImg) {
+          drawBlockSprite(this.ctx, blockImg, col, row, camera);
+        } else if (tileId === CONFIG.TILES.SPIKE && spikeImg) {
+          drawSpikeSprite(this.ctx, spikeImg, col, row, camera);
         }
       }
     }
@@ -51,5 +65,20 @@ export class SpriteRenderer extends PrimitiveRenderer {
     }
 
     drawPlayerSprite(this.ctx, playerImg, player, camera);
+  }
+
+  drawEnemies(enemies, camera) {
+    const enemyImg = this.loader.get('enemy');
+    if (!enemyImg) {
+      super.drawEnemies(enemies, camera);
+      return;
+    }
+
+    for (const enemy of enemies) {
+      const screenX = Math.round(enemy.x - camera.x);
+      if (screenX + enemy.width < 0 || screenX > CONFIG.CANVAS_WIDTH) continue;
+
+      drawEnemySprite(this.ctx, enemyImg, enemy, camera);
+    }
   }
 }

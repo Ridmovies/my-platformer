@@ -33,7 +33,7 @@ export class PrimitiveRenderer {
     }
   }
 
-  drawLevel(level, camera) {
+  drawLevel(level, camera, skipTileIds = new Set()) {
     const ts = CONFIG.TILE_SIZE;
 
     const startCol = Math.max(0, Math.floor(camera.x / ts));
@@ -44,7 +44,7 @@ export class PrimitiveRenderer {
     for (let row = startRow; row <= endRow; row++) {
       for (let col = startCol; col <= endCol; col++) {
         const tileId = level.grid[row][col];
-        if (tileId === CONFIG.TILES.EMPTY) continue;
+        if (tileId === CONFIG.TILES.EMPTY || skipTileIds.has(tileId)) continue;
 
         const x = Math.round(col * ts - camera.x);
         const y = Math.round(row * ts - camera.y);
@@ -89,14 +89,12 @@ export class PrimitiveRenderer {
     const screenX = Math.round(player.x - camera.x);
     const screenY = Math.round(player.y - camera.y);
 
-    // Шлейф скорости при высоком разгоне
     if (player.speedRatio > 0.4) {
       this.ctx.fillStyle = 'rgba(249, 226, 175, 0.25)';
       const trailOffset = -player.facing * Math.round(12 * player.speedRatio);
       this.ctx.fillRect(screenX + trailOffset, screenY + 2, player.width, player.height - 4);
     }
 
-    // Цвет героя: ярко-голубой во время неуязвимости, золотой на пике скорости, иначе обычный
     if (player.invulnerableTimer > 0) {
       this.ctx.fillStyle = '#00e5ff';
     } else if (player.speedRatio >= 0.95) {
@@ -107,7 +105,6 @@ export class PrimitiveRenderer {
 
     this.ctx.fillRect(screenX, screenY, player.width, player.height);
 
-    // Глаз героя
     this.ctx.fillStyle = CONFIG.COLORS.PLAYER_EYE;
     const eyeSize = 6;
     const eyeY = screenY + 8;
