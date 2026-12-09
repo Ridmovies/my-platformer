@@ -15,10 +15,17 @@ export class Player {
     this.isGrounded = false;
     this.jumpsUsed = 0;
     this.facing = 1;
-    this.speedRatio = 0; // 0 = спокойный шаг, 1 = максимальный разгон
+    this.speedRatio = 0;
+    this.lives = CONFIG.PLAYER.INITIAL_LIVES;
+    this.invulnerableTimer = 0;
   }
 
   applyInput(dt, input) {
+    // Отсчитываем время неуязвимости после потери жизни
+    if (this.invulnerableTimer > 0) {
+      this.invulnerableTimer = Math.max(0, this.invulnerableTimer - dt);
+    }
+
     const movingLeft = input.keys.left && !input.keys.right;
     const movingRight = input.keys.right && !input.keys.left;
 
@@ -27,11 +34,9 @@ export class Player {
       const targetDir = movingRight ? 1 : -1;
 
       if (this.facing !== targetDir) {
-        // При развороте сбрасываем накопленный разгон до базовой скорости
         this.facing = targetDir;
         this.vx = targetDir * CONFIG.PLAYER_BASE_SPEED;
       } else {
-        // Если уже бежим в эту сторону — стартуем минимум с BASE_SPEED и разгоняемся
         const currentAbsSpeed = Math.max(Math.abs(this.vx), CONFIG.PLAYER_BASE_SPEED);
         const nextAbsSpeed = Math.min(
           CONFIG.PLAYER_MAX_SPEED,
@@ -40,7 +45,6 @@ export class Player {
         this.vx = targetDir * nextAbsSpeed;
       }
     } else {
-      // Плавное торможение, когда кнопки отпущены
       if (Math.abs(this.vx) <= CONFIG.PLAYER_DECEL * dt) {
         this.vx = 0;
       } else {
@@ -48,7 +52,6 @@ export class Player {
       }
     }
 
-    // Вычисляем уровень разгона (0..1) для визуального индикатора
     const extraSpeed = Math.max(0, Math.abs(this.vx) - CONFIG.PLAYER_BASE_SPEED);
     const maxExtra = CONFIG.PLAYER_MAX_SPEED - CONFIG.PLAYER_BASE_SPEED;
     this.speedRatio = maxExtra > 0 ? Math.min(1, extraSpeed / maxExtra) : 0;
@@ -66,7 +69,7 @@ export class Player {
         this.jumpsUsed = 1;
       } else if (this.jumpsUsed < CONFIG.MAX_JUMPS) {
         this.vy = CONFIG.DOUBLE_JUMP_FORCE;
-        this.jumpsUsed = CONFIG.MAX_JUMPS;
+        this.jumpsUsed = this.jumpsUsed === 0 ? CONFIG.MAX_JUMPS : this.jumpsUsed + 1;
       }
     }
 

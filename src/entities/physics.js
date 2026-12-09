@@ -11,17 +11,29 @@ export class PhysicsEngine {
     player.y += player.vy * dt;
     this.#resolveVerticalCollisions(player, level);
 
-    // 3. Проверка столкновения с врагами
-    if (this.#checkEnemyCollisions(player, enemies)) {
-      return { status: 'dead', coinsCollected: 0 };
+    // 3. Проверка столкновения с врагами (если нет неуязвимости)
+    if (player.invulnerableTimer <= 0 && this.#checkEnemyCollisions(player, enemies)) {
+      if (!this.#takeDamage(player)) {
+        return { status: 'dead', coinsCollected: 0 };
+      }
     }
 
-    // 4. Проверка тайлов (шипы, монеты, финиш)
+    // 4. Проверка триггеров (шипы, монеты, сердечки, финиш)
     return this.#checkTriggers(player, level);
   }
 
+  static #takeDamage(player) {
+    player.lives -= 1;
+    if (player.lives <= 0) {
+      return false;
+    }
+
+    player.invulnerableTimer = CONFIG.PLAYER.INVULNERABLE_TIME;
+    player.vy = -320;
+    return true;
+  }
+
   static #checkEnemyCollisions(player, enemies) {
-    // Небольшой внутренний отступ (4 px), чтобы касания ощущались честно
     const pad = 4;
     for (const enemy of enemies) {
       const overlapX =
@@ -95,6 +107,7 @@ export class PhysicsEngine {
           player.y = tile.row * ts - player.height;
           player.vy = 0;
           player.isGrounded = true;
+          player.jumpsUsed = 0;
         } else if (player.vy < 0) {
           player.y = (tile.row + 1) * ts;
           player.vy = 0;
@@ -113,12 +126,21 @@ export class PhysicsEngine {
 
     for (const tile of tiles) {
       if (tile.id === CONFIG.TILES.SPIKE) {
-        return { status: 'dead', coinsCollected };
+        if (player.invulnerableTimer <= 0) {
+          if (!this.#takeDamage(player)) {
+            return { status: 'dead', coinsCollected };
+          }
+        }
       }
 
       if (tile.id === CONFIG.TILES.COIN) {
         level.grid[tile.row][tile.col] = CONFIG.TILES.EMPTY;
         coinsCollected++;
+      }
+
+      if (tile.id === CONFIG.TILES.HEART) {
+        level.grid[tile.row][tile.col] = CONFIG.TILES.EMPTY;
+        player.lives += 1;
       }
 
       if (tile.id === CONFIG.TILES.FINISH) {

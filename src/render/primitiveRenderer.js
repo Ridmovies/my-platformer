@@ -15,7 +15,6 @@ export class PrimitiveRenderer {
     this.ctx.strokeStyle = CONFIG.COLORS.GRID;
     this.ctx.lineWidth = 1;
 
-    // Сдвигаем сетку с учётом позиции камеры
     const offsetX = -(camera.x % ts);
     const offsetY = -(camera.y % ts);
 
@@ -37,7 +36,6 @@ export class PrimitiveRenderer {
   drawLevel(level, camera) {
     const ts = CONFIG.TILE_SIZE;
 
-    // Рисуем только те колонки и строки, которые попадают в экран камеры
     const startCol = Math.max(0, Math.floor(camera.x / ts));
     const endCol = Math.min(level.cols - 1, Math.ceil((camera.x + camera.width) / ts));
     const startRow = Math.max(0, Math.floor(camera.y / ts));
@@ -48,7 +46,6 @@ export class PrimitiveRenderer {
         const tileId = level.grid[row][col];
         if (tileId === CONFIG.TILES.EMPTY) continue;
 
-        // Переводим мировые координаты в экранные
         const x = Math.round(col * ts - camera.x);
         const y = Math.round(row * ts - camera.y);
 
@@ -71,6 +68,15 @@ export class PrimitiveRenderer {
           this.ctx.beginPath();
           this.ctx.arc(x + ts / 2, y + ts / 2, ts * 0.25, 0, Math.PI * 2);
           this.ctx.fill();
+        } else if (tileId === CONFIG.TILES.HEART) {
+          this.ctx.fillStyle = CONFIG.COLORS.HEART;
+          const cx = x + ts / 2;
+          const cy = y + ts / 2;
+          this.ctx.beginPath();
+          this.ctx.moveTo(cx, cy + 9);
+          this.ctx.bezierCurveTo(cx - 14, cy - 2, cx - 8, cy - 13, cx, cy - 5);
+          this.ctx.bezierCurveTo(cx + 8, cy - 13, cx + 14, cy - 2, cx, cy + 9);
+          this.ctx.fill();
         } else if (tileId === CONFIG.TILES.FINISH) {
           this.ctx.fillStyle = CONFIG.COLORS.FINISH;
           this.ctx.fillRect(x + 6, y + 4, ts - 12, ts - 4);
@@ -90,9 +96,15 @@ export class PrimitiveRenderer {
       this.ctx.fillRect(screenX + trailOffset, screenY + 2, player.width, player.height - 4);
     }
 
-    // Тело героя (меняет цвет на золотистый на пике скорости)
-    this.ctx.fillStyle =
-      player.speedRatio >= 0.95 ? CONFIG.COLORS.PLAYER_SPRINT : CONFIG.COLORS.PLAYER;
+    // Цвет героя: ярко-голубой во время неуязвимости, золотой на пике скорости, иначе обычный
+    if (player.invulnerableTimer > 0) {
+      this.ctx.fillStyle = '#00e5ff';
+    } else if (player.speedRatio >= 0.95) {
+      this.ctx.fillStyle = CONFIG.COLORS.PLAYER_SPRINT;
+    } else {
+      this.ctx.fillStyle = CONFIG.COLORS.PLAYER;
+    }
+
     this.ctx.fillRect(screenX, screenY, player.width, player.height);
 
     // Глаз героя
@@ -107,19 +119,16 @@ export class PrimitiveRenderer {
     this.ctx.fillRect(eyeX, eyeY, eyeSize, eyeSize);
   }
 
-    // Добавь этот метод в класс PrimitiveRenderer (сразу после drawPlayer):
   drawEnemies(enemies, camera) {
     for (const enemy of enemies) {
       const screenX = Math.round(enemy.x - camera.x);
       const screenY = Math.round(enemy.y - camera.y);
 
-      // Пропускаем врагов за пределами экрана
       if (screenX + enemy.width < 0 || screenX > CONFIG.CANVAS_WIDTH) continue;
 
       this.ctx.fillStyle = CONFIG.COLORS.ENEMY;
       this.ctx.fillRect(screenX, screenY, enemy.width, enemy.height);
 
-      // Глаз врага по направлению движения
       this.ctx.fillStyle = CONFIG.COLORS.ENEMY_EYE;
       const eyeSize = 6;
       const eyeY = screenY + 8;
@@ -131,60 +140,4 @@ export class PrimitiveRenderer {
       this.ctx.fillRect(eyeX, eyeY, eyeSize, eyeSize);
     }
   }
-
-
-  drawPlayer(player, camera) {
-    const screenX = Math.round(player.x - camera.x);
-    const screenY = Math.round(player.y - camera.y);
-
-    // Шлейф скорости при высоком разгоне
-    if (player.speedRatio > 0.4) {
-      this.ctx.fillStyle = 'rgba(249, 226, 175, 0.25)';
-      const trailOffset = -player.facing * Math.round(12 * player.speedRatio);
-      this.ctx.fillRect(screenX + trailOffset, screenY + 2, player.width, player.height - 4);
-    }
-
-    // Тело героя (меняет цвет на золотистый на пике скорости)
-    this.ctx.fillStyle =
-      player.speedRatio >= 0.95 ? CONFIG.COLORS.PLAYER_SPRINT : CONFIG.COLORS.PLAYER;
-    this.ctx.fillRect(screenX, screenY, player.width, player.height);
-
-    // Глаз героя
-    this.ctx.fillStyle = CONFIG.COLORS.PLAYER_EYE;
-    const eyeSize = 6;
-    const eyeY = screenY + 8;
-    const eyeX =
-      player.facing === 1
-        ? screenX + player.width - eyeSize - 4
-        : screenX + 4;
-
-    this.ctx.fillRect(eyeX, eyeY, eyeSize, eyeSize);
-  }
-
-  drawUI(score, level, speedRatio = 0) {
-    // Название уровня и счётчик монет
-    this.ctx.fillStyle = '#cdd6f4';
-    this.ctx.font = 'bold 18px sans-serif';
-    this.ctx.fillText(`${level.title}   |   Монеты: ${score}`, 16, 28);
-
-    // Индикатор шкалы разгона
-    const barX = 16;
-    const barY = 38;
-    const barWidth = 140;
-    const barHeight = 8;
-
-    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-    this.ctx.fillRect(barX, barY, barWidth, barHeight);
-
-    this.ctx.fillStyle = speedRatio >= 0.95 ? '#f9e2af' : '#89b4fa';
-    this.ctx.fillRect(barX, barY, Math.round(barWidth * speedRatio), barHeight);
-
-    // Описание уровня (если указано в файле через DESC:)
-    if (level.description) {
-      this.ctx.fillStyle = 'rgba(205, 214, 244, 0.75)';
-      this.ctx.font = '14px sans-serif';
-      this.ctx.fillText(level.description, 16, 66);
-    }
-  }
-
 }

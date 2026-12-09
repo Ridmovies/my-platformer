@@ -24,16 +24,19 @@ export class AsciiLoader {
       const meta = {
         title: `Уровень ${number}`,
         description: '',
+        difficulty: '',
       };
 
       const mapRows = [];
 
-      // Отделяем строки с метаданными (TITLE:, DESC:) от самой карты
+      // Отделяем строки с метаданными (TITLE:, DESC:, DIFFICULTY:) от самой карты
       for (const line of lines) {
         if (line.startsWith('TITLE:')) {
           meta.title = line.replace('TITLE:', '').trim() || meta.title;
         } else if (line.startsWith('DESC:')) {
           meta.description = line.replace('DESC:', '').trim();
+        } else if (line.startsWith('DIFFICULTY:')) {
+          meta.difficulty = line.replace('DIFFICULTY:', '').trim();
         } else {
           mapRows.push(line);
         }

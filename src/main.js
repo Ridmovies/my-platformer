@@ -20,6 +20,7 @@ const levelError = document.getElementById('levelError');
 const hud = document.getElementById('hud');
 const hudTitle = document.getElementById('hudTitle');
 const hudScore = document.getElementById('hudScore');
+const hudLives = document.getElementById('hudLives');
 const hudSpeedFill = document.getElementById('hudSpeedFill');
 const hudDesc = document.getElementById('hudDesc');
 const menuBtn = document.getElementById('menuBtn');
@@ -93,6 +94,7 @@ function showMenu() {
 }
 
 function updateHUD() {
+  hudLives.textContent = `❤ ${player ? player.lives : 1}`;
   hudScore.textContent = score;
   const percent = Math.round((player ? player.speedRatio : 0) * 100);
   hudSpeedFill.style.width = `${percent}%`;
