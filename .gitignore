@@ -1,0 +1,12 @@
+# Системные файлы (Windows / macOS)
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Личные настройки редакторов кода
+.vscode/
+.idea/
+
+# Временные папки и зависимости (если появятся позже)
+node_modules/
+dist/
