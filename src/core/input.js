@@ -2,18 +2,22 @@ export class InputHandler {
   constructor(canvas) {
     this.canvas = canvas;
 
-    // Единое состояние управления для всей игры
     this.keys = {
       left: false,
       right: false,
-      jump: false,
+      jump: false,        // Кнопка зажата сейчас
+      jumpPressed: false, // Кнопка была нажата в этом кадре (одиночный триггер)
     };
 
-    // Отслеживаем активные касания на телефоне
     this.activeTouches = new Map();
 
     this.#bindKeyboard();
     this.#bindTouch();
+  }
+
+  // Сбрасываем одноразовые события в конце каждого кадра
+  consumeFrameInputs() {
+    this.keys.jumpPressed = false;
   }
 
   #bindKeyboard() {
@@ -30,6 +34,10 @@ export class InputHandler {
         case 'ArrowUp':
         case 'KeyW':
         case 'Space':
+          // Срабатывает только при новом нажатии, игнорируя удержание клавиши
+          if (!this.keys.jump && !e.repeat) {
+            this.keys.jumpPressed = true;
+          }
           this.keys.jump = true;
           break;
       }
@@ -84,15 +92,18 @@ export class InputHandler {
     const screenWidth = window.innerWidth;
 
     for (const touch of this.activeTouches.values()) {
-      // Левая половина экрана: 0..25% — влево, 25%..50% — вправо
       if (touch.x < screenWidth * 0.25) {
         left = true;
       } else if (touch.x < screenWidth * 0.5) {
         right = true;
       } else {
-        // Правая половина экрана — прыжок
         jump = true;
       }
+    }
+
+    // Фиксируем момент нового тапа по правой зоне экрана
+    if (jump && !this.keys.jump) {
+      this.keys.jumpPressed = true;
     }
 
     this.keys.left = left;

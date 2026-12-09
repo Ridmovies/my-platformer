@@ -7,7 +7,19 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
+  <div id="gameContainer">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Кнопка возврата в меню во время игры -->
+    <button id="menuBtn" class="hidden">Меню</button>
+
+    <!-- Стартовый экран выбора уровня -->
+    <div id="levelMenu">
+      <h1>2D Платформер</h1>
+      <p>Выберите уровень:</p>
+      <div id="levelButtons"></div>
+    </div>
+  </div>
 
   <script type="module" src="./src/main.js"></script>
 </body>

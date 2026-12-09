@@ -1,18 +1,41 @@
 import { CONFIG } from '../config.js';
 
 export class PhysicsEngine {
-  static updatePlayer(player, level, dt) {
-    // 1. Движение и коллизии по горизонтали (X)
+  static updatePlayer(player, level, enemies, dt) {
+    // 1. Горизонтальное движение и коллизии
     player.x += player.vx * dt;
     this.#resolveHorizontalCollisions(player, level);
 
-    // 2. Движение и коллизии по вертикали (Y)
+    // 2. Вертикальное движение и коллизии
     player.isGrounded = false;
     player.y += player.vy * dt;
     this.#resolveVerticalCollisions(player, level);
 
-    // 3. Проверка интерактивных тайлов (шипы, монеты, финиш)
+    // 3. Проверка столкновения с врагами
+    if (this.#checkEnemyCollisions(player, enemies)) {
+      return { status: 'dead', coinsCollected: 0 };
+    }
+
+    // 4. Проверка тайлов (шипы, монеты, финиш)
     return this.#checkTriggers(player, level);
+  }
+
+  static #checkEnemyCollisions(player, enemies) {
+    // Небольшой внутренний отступ (4 px), чтобы касания ощущались честно
+    const pad = 4;
+    for (const enemy of enemies) {
+      const overlapX =
+        player.x + player.width - pad > enemy.x + pad &&
+        player.x + pad < enemy.x + enemy.width - pad;
+      const overlapY =
+        player.y + player.height - pad > enemy.y + pad &&
+        player.y + pad < enemy.y + enemy.height - pad;
+
+      if (overlapX && overlapY) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static #getOverlappingTiles(player, level) {
@@ -38,7 +61,6 @@ export class PhysicsEngine {
   }
 
   static #resolveHorizontalCollisions(player, level) {
-    // Не даём выйти за левый/правый край уровня
     if (player.x < 0) {
       player.x = 0;
       player.vx = 0;
@@ -70,12 +92,10 @@ export class PhysicsEngine {
     for (const tile of tiles) {
       if (tile.id === CONFIG.TILES.BLOCK) {
         if (player.vy > 0) {
-          // Приземление сверху на блок
           player.y = tile.row * ts - player.height;
           player.vy = 0;
           player.isGrounded = true;
         } else if (player.vy < 0) {
-          // Удар головой о потолок
           player.y = (tile.row + 1) * ts;
           player.vy = 0;
         }
@@ -84,7 +104,6 @@ export class PhysicsEngine {
   }
 
   static #checkTriggers(player, level) {
-    // Падение в пропасть ниже карты
     if (player.y > level.height) {
       return { status: 'dead', coinsCollected: 0 };
     }
@@ -98,7 +117,6 @@ export class PhysicsEngine {
       }
 
       if (tile.id === CONFIG.TILES.COIN) {
-        // Убираем собранную монетку с карты
         level.grid[tile.row][tile.col] = CONFIG.TILES.EMPTY;
         coinsCollected++;
       }

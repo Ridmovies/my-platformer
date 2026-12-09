@@ -7,6 +7,8 @@ export const CONFIG = {
   GRAVITY: 1500,
   PLAYER_SPEED: 300,
   JUMP_FORCE: -620,
+  DOUBLE_JUMP_FORCE: -540,
+  MAX_JUMPS: 2,
 
   PLAYER: {
     WIDTH: 32,
@@ -15,7 +17,12 @@ export const CONFIG = {
     START_Y: 300,
   },
 
-  // Единый внутренний словарь ID тайлов (общий для ASCII и будущего Tiled)
+  ENEMY: {
+    WIDTH: 32,
+    HEIGHT: 32,
+    SPEED: 110, // Скорость патрулирования
+  },
+
   TILES: {
     EMPTY: 0,
     BLOCK: 1,
@@ -24,21 +31,21 @@ export const CONFIG = {
     FINISH: 9,
   },
 
-  // Соответствие символов ASCII-карты внутренним ID
   ASCII_MAP: {
     '.': 0, // Воздух
     '#': 1, // Твёрдый блок / земля
-    '^': 2, // Шип (рестарт при касании)
+    '^': 2, // Шип
     '*': 4, // Монетка
     'F': 9, // Финиш
   },
 
-  // Цвета для прототипа (greyboxing)
   COLORS: {
     BACKGROUND: '#1e1e2e',
     GRID: 'rgba(255, 255, 255, 0.05)',
     PLAYER: '#f38ba8',
     PLAYER_EYE: '#11111b',
+    ENEMY: '#fab387',       // Оранжевый квадрат для врага
+    ENEMY_EYE: '#11111b',
     BLOCK: '#6c7086',
     BLOCK_BORDER: '#9399b2',
     SPIKE: '#f38ba8',
