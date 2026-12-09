@@ -297,3 +297,15 @@ body {
 .hidden {
   display: none !important;
 }
+
+
+#menuBtn, #fullscreenBtn, #soundBtn {
+  background: #313244;
+  color: #cdd6f4;
+  border: 1px solid #9399b2;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}

@@ -62,18 +62,23 @@ export class Player {
     }
 
     // 3. Обычный и двойной прыжок
+    let jumpEvent = null;
     if (input.keys.jumpPressed) {
       if (this.isGrounded) {
         this.vy = CONFIG.JUMP_FORCE;
         this.isGrounded = false;
         this.jumpsUsed = 1;
+        jumpEvent = 'jump';
       } else if (this.jumpsUsed < CONFIG.MAX_JUMPS) {
         this.vy = CONFIG.DOUBLE_JUMP_FORCE;
         this.jumpsUsed = this.jumpsUsed === 0 ? CONFIG.MAX_JUMPS : this.jumpsUsed + 1;
+        jumpEvent = 'double_jump';
       }
     }
 
     // 4. Гравитация
     this.vy += CONFIG.GRAVITY * dt;
+
+    return jumpEvent;
   }
 }

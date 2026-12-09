@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { InputHandler } from './core/input.js';
 import { Camera } from './core/camera.js';
+import { SoundManager } from './core/soundManager.js';
 import { Player } from './entities/player.js';
 import { Enemy } from './entities/enemy.js';
 import { PhysicsEngine } from './entities/physics.js';
@@ -19,10 +20,12 @@ const levelError = document.getElementById('levelError');
 // Элементы верхней панели HUD и мобильного управления
 const hud = document.getElementById('hud');
 const hudTitle = document.getElementById('hudTitle');
-const hudScore = document.getElementById('hudScore');
+const hudDifficulty = document.getElementById('hudDifficulty');
 const hudLives = document.getElementById('hudLives');
+const hudScore = document.getElementById('hudScore');
 const hudSpeedFill = document.getElementById('hudSpeedFill');
 const hudDesc = document.getElementById('hudDesc');
+const soundBtn = document.getElementById('soundBtn');
 const menuBtn = document.getElementById('menuBtn');
 const fullscreenBtn = document.getElementById('fullscreenBtn');
 const touchControls = document.getElementById('touchControls');
@@ -32,6 +35,7 @@ canvas.height = CONFIG.CANVAS_HEIGHT;
 
 const input = new InputHandler();
 const camera = new Camera();
+const sound = new SoundManager();
 const renderer = new PrimitiveRenderer(ctx);
 
 let currentLevelNumber = 1;
@@ -67,9 +71,14 @@ function initMenu() {
     levelError.classList.add('hidden');
   });
 
+  soundBtn.addEventListener('click', () => {
+    const muted = sound.toggleMute();
+    soundBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
   menuBtn.addEventListener('click', showMenu);
 
-  // Полноэкранный режим для мобильных браузеров (убирает адресную строку Chrome)
+  // Полноэкранный режим для мобильных браузеров (убирает адресную строку)
   fullscreenBtn.addEventListener('click', () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen?.().catch(() => {});
@@ -119,6 +128,23 @@ async function startLevel(number) {
 
   hudTitle.textContent = level.title;
   hudDesc.textContent = level.description;
+
+  if (level.difficulty) {
+    hudDifficulty.textContent = level.difficulty;
+    hudDifficulty.className = 'difficulty-badge';
+
+    const diffLower = level.difficulty.toLowerCase();
+    if (diffLower.includes('лёгк') || diffLower.includes('легк') || diffLower.includes('easy')) {
+      hudDifficulty.classList.add('easy');
+    } else if (diffLower.includes('средн') || diffLower.includes('medium')) {
+      hudDifficulty.classList.add('medium');
+    } else if (diffLower.includes('сложн') || diffLower.includes('хард') || diffLower.includes('hard')) {
+      hudDifficulty.classList.add('hard');
+    }
+  } else {
+    hudDifficulty.classList.add('hidden');
+  }
+
   updateHUD();
 
   camera.snapTo(player, level);
@@ -135,7 +161,10 @@ let lastTime = 0;
 async function update(dt) {
   if (!isPlaying) return;
 
-  player.applyInput(dt, input);
+  const jumpEvent = player.applyInput(dt, input);
+  if (jumpEvent) {
+    sound.play(jumpEvent);
+  }
   input.consumeFrameInputs();
 
   for (const enemy of enemies) {
@@ -143,14 +172,28 @@ async function update(dt) {
   }
 
   const result = PhysicsEngine.updatePlayer(player, level, enemies, dt);
-  score += result.coinsCollected;
+
+  if (result.coinsCollected > 0) {
+    score += result.coinsCollected;
+    sound.play('coin');
+  }
+
+  if (result.heartCollected) {
+    sound.play('heart');
+  }
+
+  if (result.hurt && result.status !== 'dead') {
+    sound.play('hurt');
+  }
 
   updateHUD();
   camera.follow(player, level, dt);
 
   if (result.status === 'dead') {
+    sound.play('dead');
     await startLevel(currentLevelNumber);
   } else if (result.status === 'win') {
+    sound.play('win');
     isPlaying = false;
     input.keys.left = false;
     input.keys.right = false;

@@ -11,17 +11,25 @@ export class PhysicsEngine {
     player.y += player.vy * dt;
     this.#resolveVerticalCollisions(player, level);
 
+    let hurt = false;
+
     // 3. Проверка столкновения с врагами (если нет неуязвимости)
     if (player.invulnerableTimer <= 0 && this.#checkEnemyCollisions(player, enemies)) {
       if (!this.#takeDamage(player)) {
-        return { status: 'dead', coinsCollected: 0 };
+        return { status: 'dead', coinsCollected: 0, heartCollected: false, hurt: true };
       }
+      hurt = true;
     }
 
     // 4. Проверка триггеров (шипы, монеты, сердечки, финиш)
-    return this.#checkTriggers(player, level);
+    const triggerResult = this.#checkTriggers(player, level);
+    return {
+      ...triggerResult,
+      hurt: hurt || triggerResult.hurt,
+    };
   }
 
+  // Возвращает true, если игрок выжил (остались жизни), и false, если жизни кончились
   static #takeDamage(player) {
     player.lives -= 1;
     if (player.lives <= 0) {
@@ -104,11 +112,13 @@ export class PhysicsEngine {
     for (const tile of tiles) {
       if (tile.id === CONFIG.TILES.BLOCK) {
         if (player.vy > 0) {
+          // Приземление сверху на блок
           player.y = tile.row * ts - player.height;
           player.vy = 0;
           player.isGrounded = true;
           player.jumpsUsed = 0;
         } else if (player.vy < 0) {
+          // Удар головой о потолок
           player.y = (tile.row + 1) * ts;
           player.vy = 0;
         }
@@ -117,19 +127,23 @@ export class PhysicsEngine {
   }
 
   static #checkTriggers(player, level) {
+    // Падение в пропасть всегда смертельно
     if (player.y > level.height) {
-      return { status: 'dead', coinsCollected: 0 };
+      return { status: 'dead', coinsCollected: 0, heartCollected: false, hurt: false };
     }
 
     let coinsCollected = 0;
+    let heartCollected = false;
+    let hurt = false;
     const tiles = this.#getOverlappingTiles(player, level);
 
     for (const tile of tiles) {
       if (tile.id === CONFIG.TILES.SPIKE) {
         if (player.invulnerableTimer <= 0) {
           if (!this.#takeDamage(player)) {
-            return { status: 'dead', coinsCollected };
+            return { status: 'dead', coinsCollected, heartCollected, hurt: true };
           }
+          hurt = true;
         }
       }
 
@@ -141,13 +155,14 @@ export class PhysicsEngine {
       if (tile.id === CONFIG.TILES.HEART) {
         level.grid[tile.row][tile.col] = CONFIG.TILES.EMPTY;
         player.lives += 1;
+        heartCollected = true;
       }
 
       if (tile.id === CONFIG.TILES.FINISH) {
-        return { status: 'win', coinsCollected };
+        return { status: 'win', coinsCollected, heartCollected, hurt };
       }
     }
 
-    return { status: 'playing', coinsCollected };
+    return { status: 'playing', coinsCollected, heartCollected, hurt };
   }
 }
