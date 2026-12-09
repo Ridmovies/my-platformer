@@ -83,9 +83,19 @@ export class PrimitiveRenderer {
     const screenX = Math.round(player.x - camera.x);
     const screenY = Math.round(player.y - camera.y);
 
-    this.ctx.fillStyle = CONFIG.COLORS.PLAYER;
+    // Шлейф скорости при высоком разгоне
+    if (player.speedRatio > 0.4) {
+      this.ctx.fillStyle = 'rgba(249, 226, 175, 0.25)';
+      const trailOffset = -player.facing * Math.round(12 * player.speedRatio);
+      this.ctx.fillRect(screenX + trailOffset, screenY + 2, player.width, player.height - 4);
+    }
+
+    // Тело героя (меняет цвет на золотистый на пике скорости)
+    this.ctx.fillStyle =
+      player.speedRatio >= 0.95 ? CONFIG.COLORS.PLAYER_SPRINT : CONFIG.COLORS.PLAYER;
     this.ctx.fillRect(screenX, screenY, player.width, player.height);
 
+    // Глаз героя
     this.ctx.fillStyle = CONFIG.COLORS.PLAYER_EYE;
     const eyeSize = 6;
     const eyeY = screenY + 8;
@@ -123,9 +133,50 @@ export class PrimitiveRenderer {
   }
 
 
-  drawUI(score, levelNumber) {
+  drawPlayer(player, camera) {
+    const screenX = Math.round(player.x - camera.x);
+    const screenY = Math.round(player.y - camera.y);
+
+    // Шлейф скорости при высоком разгоне
+    if (player.speedRatio > 0.4) {
+      this.ctx.fillStyle = 'rgba(249, 226, 175, 0.25)';
+      const trailOffset = -player.facing * Math.round(12 * player.speedRatio);
+      this.ctx.fillRect(screenX + trailOffset, screenY + 2, player.width, player.height - 4);
+    }
+
+    // Тело героя (меняет цвет на золотистый на пике скорости)
+    this.ctx.fillStyle =
+      player.speedRatio >= 0.95 ? CONFIG.COLORS.PLAYER_SPRINT : CONFIG.COLORS.PLAYER;
+    this.ctx.fillRect(screenX, screenY, player.width, player.height);
+
+    // Глаз героя
+    this.ctx.fillStyle = CONFIG.COLORS.PLAYER_EYE;
+    const eyeSize = 6;
+    const eyeY = screenY + 8;
+    const eyeX =
+      player.facing === 1
+        ? screenX + player.width - eyeSize - 4
+        : screenX + 4;
+
+    this.ctx.fillRect(eyeX, eyeY, eyeSize, eyeSize);
+  }
+
+  drawUI(score, levelNumber, speedRatio = 0) {
     this.ctx.fillStyle = '#cdd6f4';
     this.ctx.font = 'bold 18px sans-serif';
     this.ctx.fillText(`Уровень: ${levelNumber}   |   Монеты: ${score}`, 16, 28);
+
+    // Индикатор шкалы разгона
+    const barX = 16;
+    const barY = 40;
+    const barWidth = 140;
+    const barHeight = 8;
+
+    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+    this.ctx.fillRect(barX, barY, barWidth, barHeight);
+
+    this.ctx.fillStyle = speedRatio >= 0.95 ? '#f9e2af' : '#89b4fa';
+    this.ctx.fillRect(barX, barY, Math.round(barWidth * speedRatio), barHeight);
   }
+
 }

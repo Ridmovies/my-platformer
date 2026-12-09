@@ -7,6 +7,8 @@ import { PhysicsEngine } from './entities/physics.js';
 import { LEVEL_1_ASCII } from './levels/level1.js';
 import { LEVEL_2_ASCII } from './levels/level2.js';
 import { LEVEL_3_ASCII } from './levels/level3.js';
+import { LEVEL_4_ASCII } from './levels/level4.js';
+import { LEVEL_5_ASCII } from './levels/level5.js';
 import { AsciiLoader } from './levels/asciiLoader.js';
 import { PrimitiveRenderer } from './render/primitiveRenderer.js';
 
@@ -28,6 +30,8 @@ const LEVELS = [
   { name: 'Уровень 1: Обучение', data: LEVEL_1_ASCII },
   { name: 'Уровень 2: Прыжки', data: LEVEL_2_ASCII },
   { name: 'Уровень 3: Враги', data: LEVEL_3_ASCII },
+  { name: 'Уровень 4: Скорость', data: LEVEL_4_ASCII },
+  { name: 'Уровень 5: Башня вверх', data: LEVEL_5_ASCII }, 
 ];
 
 let currentLevelIndex = 0;
@@ -66,7 +70,7 @@ function startLevel(index) {
   player = new Player(level.spawn.x, level.spawn.y);
   enemies = level.enemySpawns.map((pos) => new Enemy(pos.x, pos.y));
 
-  camera.reset();
+  camera.snapTo(player, level)
   isPlaying = true;
   levelMenu.classList.add('hidden');
   menuBtn.classList.remove('hidden');
@@ -114,7 +118,7 @@ function render() {
   renderer.drawLevel(level, camera);
   renderer.drawEnemies(enemies, camera);
   renderer.drawPlayer(player, camera);
-  renderer.drawUI(score, currentLevelIndex + 1);
+  renderer.drawUI(score, currentLevelIndex + 1, player.speedRatio);
 }
 
 function gameLoop(timestamp) {
