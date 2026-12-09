@@ -4,18 +4,24 @@ import { Camera } from './core/camera.js';
 import { Player } from './entities/player.js';
 import { Enemy } from './entities/enemy.js';
 import { PhysicsEngine } from './entities/physics.js';
-import { LEVEL_1_ASCII } from './levels/level1.js';
-import { LEVEL_2_ASCII } from './levels/level2.js';
-import { LEVEL_3_ASCII } from './levels/level3.js';
-import { LEVEL_4_ASCII } from './levels/level4.js';
-import { LEVEL_5_ASCII } from './levels/level5.js';
 import { AsciiLoader } from './levels/asciiLoader.js';
 import { PrimitiveRenderer } from './render/primitiveRenderer.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
+
+// Элементы меню
 const levelMenu = document.getElementById('levelMenu');
-const levelButtons = document.getElementById('levelButtons');
+const levelInput = document.getElementById('levelInput');
+const startLevelBtn = document.getElementById('startLevelBtn');
+const levelError = document.getElementById('levelError');
+
+// Элементы верхней панели HUD
+const hud = document.getElementById('hud');
+const hudTitle = document.getElementById('hudTitle');
+const hudScore = document.getElementById('hudScore');
+const hudSpeedFill = document.getElementById('hudSpeedFill');
+const hudDesc = document.getElementById('hudDesc');
 const menuBtn = document.getElementById('menuBtn');
 
 canvas.width = CONFIG.CANVAS_WIDTH;
@@ -25,60 +31,94 @@ const input = new InputHandler(canvas);
 const camera = new Camera();
 const renderer = new PrimitiveRenderer(ctx);
 
-// Каталог уровней с названиями для меню
-const LEVELS = [
-  { name: 'Уровень 1: Обучение', data: LEVEL_1_ASCII },
-  { name: 'Уровень 2: Прыжки', data: LEVEL_2_ASCII },
-  { name: 'Уровень 3: Враги', data: LEVEL_3_ASCII },
-  { name: 'Уровень 4: Скорость', data: LEVEL_4_ASCII },
-  { name: 'Уровень 5: Башня вверх', data: LEVEL_5_ASCII }, 
-];
-
-let currentLevelIndex = 0;
+let currentLevelNumber = 1;
 let level = null;
 let player = null;
 let enemies = [];
 let score = 0;
 let isPlaying = false;
 
-// Генерируем кнопки выбора уровня на стартовом экране
 function initMenu() {
-  levelButtons.innerHTML = '';
-  LEVELS.forEach((lvl, index) => {
-    const btn = document.createElement('button');
-    btn.className = 'level-btn';
-    btn.textContent = lvl.name;
-    btn.addEventListener('click', () => {
-      score = 0;
-      startLevel(index);
-    });
-    levelButtons.appendChild(btn);
+  const tryStartFromInput = async () => {
+    const num = parseInt(levelInput.value, 10);
+    if (isNaN(num) || num < 1) {
+      showError('Такого уровня нет');
+      return;
+    }
+
+    const success = await startLevel(num);
+    if (!success) {
+      showError('Такого уровня нет');
+    }
+  };
+
+  startLevelBtn.addEventListener('click', tryStartFromInput);
+
+  levelInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      tryStartFromInput();
+    }
+  });
+
+  levelInput.addEventListener('input', () => {
+    levelError.classList.add('hidden');
   });
 
   menuBtn.addEventListener('click', showMenu);
 }
 
-function showMenu() {
-  isPlaying = false;
-  levelMenu.classList.remove('hidden');
-  menuBtn.classList.add('hidden');
+function showError(message) {
+  levelError.textContent = message;
+  levelError.classList.remove('hidden');
 }
 
-function startLevel(index) {
-  currentLevelIndex = index;
-  level = AsciiLoader.load(LEVELS[currentLevelIndex].data);
+function showMenu() {
+  isPlaying = false;
+  levelError.classList.add('hidden');
+  levelMenu.classList.remove('hidden');
+  hud.classList.add('hidden');
+  levelInput.focus();
+}
+
+function updateHUD() {
+  hudScore.textContent = score;
+  const percent = Math.round((player ? player.speedRatio : 0) * 100);
+  hudSpeedFill.style.width = `${percent}%`;
+
+  if (percent >= 95) {
+    hudSpeedFill.classList.add('max-speed');
+  } else {
+    hudSpeedFill.classList.remove('max-speed');
+  }
+}
+
+async function startLevel(number) {
+  const loadedLevel = await AsciiLoader.loadByNumber(number);
+  if (!loadedLevel) {
+    return false;
+  }
+
+  currentLevelNumber = number;
+  level = loadedLevel;
   player = new Player(level.spawn.x, level.spawn.y);
   enemies = level.enemySpawns.map((pos) => new Enemy(pos.x, pos.y));
 
-  camera.snapTo(player, level)
+  // Заполняем шапку HUD данными текущего уровня
+  hudTitle.textContent = level.title;
+  hudDesc.textContent = level.description;
+  updateHUD();
+
+  camera.snapTo(player, level);
   isPlaying = true;
+  levelError.classList.add('hidden');
   levelMenu.classList.add('hidden');
-  menuBtn.classList.remove('hidden');
+  hud.classList.remove('hidden');
+  return true;
 }
 
 let lastTime = 0;
 
-function update(dt) {
+async function update(dt) {
   if (!isPlaying) return;
 
   player.applyInput(dt, input);
@@ -91,20 +131,27 @@ function update(dt) {
   const result = PhysicsEngine.updatePlayer(player, level, enemies, dt);
   score += result.coinsCollected;
 
+  updateHUD();
   camera.follow(player, level, dt);
 
   if (result.status === 'dead') {
-    startLevel(currentLevelIndex);
+    await startLevel(currentLevelNumber);
   } else if (result.status === 'win') {
+    isPlaying = false;
     input.keys.left = false;
     input.keys.right = false;
     input.keys.jump = false;
 
-    if (currentLevelIndex + 1 < LEVELS.length) {
-      alert(`${LEVELS[currentLevelIndex].name} пройден!`);
-      startLevel(currentLevelIndex + 1);
+    const finishedTitle = level.title;
+    const nextNumber = currentLevelNumber + 1;
+    const hasNext = await startLevel(nextNumber);
+
+    if (hasNext) {
+      alert(`${finishedTitle} пройден! Переходим на уровень ${nextNumber}.`);
     } else {
-      alert(`Все уровни пройдены! Итого монет: ${score}`);
+      alert(`Поздравляем! «${finishedTitle}» пройден! Итого монет: ${score}`);
+      score = 0;
+      levelInput.value = 1;
       showMenu();
     }
   }
@@ -118,7 +165,6 @@ function render() {
   renderer.drawLevel(level, camera);
   renderer.drawEnemies(enemies, camera);
   renderer.drawPlayer(player, camera);
-  renderer.drawUI(score, currentLevelIndex + 1, player.speedRatio);
 }
 
 function gameLoop(timestamp) {

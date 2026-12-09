@@ -8,16 +8,35 @@
 </head>
 <body>
   <div id="gameContainer">
+    <!-- Верхняя панель HUD вне игрового поля -->
+    <header id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-stats">
+          <span id="hudTitle">Уровень 1</span>
+          <span class="hud-divider">|</span>
+          <span>Монеты: <strong id="hudScore">0</strong></span>
+          <div class="speed-bar-bg" title="Шкала разгона">
+            <div id="hudSpeedFill"></div>
+          </div>
+        </div>
+        <button id="menuBtn">Меню</button>
+      </div>
+      <div id="hudDesc" class="hud-desc"></div>
+    </header>
+
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Кнопка возврата в меню во время игры -->
-    <button id="menuBtn" class="hidden">Меню</button>
-
-    <!-- Стартовый экран выбора уровня -->
+    <!-- Стартовый экран выбора уровня по номеру -->
     <div id="levelMenu">
       <h1>2D Платформер</h1>
-      <p>Выберите уровень:</p>
-      <div id="levelButtons"></div>
+      <p>Введите номер уровня:</p>
+
+      <div class="level-input-group">
+        <input id="levelInput" type="number" min="1" value="1" placeholder="№" />
+        <button id="startLevelBtn" class="level-btn">Играть</button>
+      </div>
+
+      <p id="levelError" class="error-text hidden">Такого уровня нет</p>
     </div>
   </div>
 

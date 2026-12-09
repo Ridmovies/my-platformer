@@ -19,24 +19,87 @@ body {
 #gameContainer {
   position: relative;
   display: flex;
-  justify-content: center;
-  align-items: center;
+  flex-direction: column;
+  width: 800px;
   max-width: 100%;
-  max-height: 100%;
+  max-height: 100vh;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
+  background-color: #181825;
+}
+
+/* Верхняя панель HUD над игровым полем */
+#hud {
+  width: 100%;
+  background-color: #181825;
+  border-bottom: 2px solid #313244;
+  padding: 8px 14px;
+  color: #cdd6f4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.hud-divider {
+  color: #585b70;
+}
+
+.speed-bar-bg {
+  width: 120px;
+  height: 10px;
+  background: #313244;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+#hudSpeedFill {
+  width: 0%;
+  height: 100%;
+  background: #89b4fa;
+  transition: background-color 0.1s;
+}
+
+#hudSpeedFill.max-speed {
+  background: #f9e2af;
+}
+
+.hud-desc {
+  font-size: 13px;
+  color: #a6adc8;
+}
+
+.hud-desc:empty {
+  display: none;
 }
 
 #gameCanvas {
+  display: block;
   background-color: #1e1e2e;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
-  max-width: 100%;
-  max-height: 100%;
+  width: 100%;
+  height: auto;
   touch-action: none;
 }
 
 #levelMenu {
   position: absolute;
   inset: 0;
-  background: rgba(17, 17, 27, 0.9);
+  min-height: 450px;
+  background: rgba(17, 17, 27, 0.94);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -51,12 +114,29 @@ body {
   color: #f38ba8;
 }
 
-#levelButtons {
+.level-input-group {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  padding: 0 20px;
+  gap: 10px;
+  align-items: center;
+}
+
+#levelInput {
+  width: 90px;
+  padding: 12px;
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+  background: #313244;
+  color: #cdd6f4;
+  border: 2px solid #89b4fa;
+  border-radius: 8px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#levelInput:focus {
+  border-color: #f9e2af;
 }
 
 .level-btn {
@@ -78,18 +158,22 @@ body {
   transform: scale(1.04);
 }
 
+.error-text {
+  color: #f38ba8;
+  font-weight: bold;
+  font-size: 16px;
+  min-height: 22px;
+}
+
 #menuBtn {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  background: rgba(49, 50, 68, 0.85);
+  background: #313244;
   color: #cdd6f4;
   border: 1px solid #9399b2;
   border-radius: 6px;
-  padding: 6px 12px;
+  padding: 5px 12px;
   font-size: 14px;
+  font-weight: bold;
   cursor: pointer;
-  z-index: 5;
 }
 
 #menuBtn:hover {

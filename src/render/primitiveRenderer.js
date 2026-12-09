@@ -161,14 +161,15 @@ export class PrimitiveRenderer {
     this.ctx.fillRect(eyeX, eyeY, eyeSize, eyeSize);
   }
 
-  drawUI(score, levelNumber, speedRatio = 0) {
+  drawUI(score, level, speedRatio = 0) {
+    // Название уровня и счётчик монет
     this.ctx.fillStyle = '#cdd6f4';
     this.ctx.font = 'bold 18px sans-serif';
-    this.ctx.fillText(`Уровень: ${levelNumber}   |   Монеты: ${score}`, 16, 28);
+    this.ctx.fillText(`${level.title}   |   Монеты: ${score}`, 16, 28);
 
     // Индикатор шкалы разгона
     const barX = 16;
-    const barY = 40;
+    const barY = 38;
     const barWidth = 140;
     const barHeight = 8;
 
@@ -177,6 +178,13 @@ export class PrimitiveRenderer {
 
     this.ctx.fillStyle = speedRatio >= 0.95 ? '#f9e2af' : '#89b4fa';
     this.ctx.fillRect(barX, barY, Math.round(barWidth * speedRatio), barHeight);
+
+    // Описание уровня (если указано в файле через DESC:)
+    if (level.description) {
+      this.ctx.fillStyle = 'rgba(205, 214, 244, 0.75)';
+      this.ctx.font = '14px sans-serif';
+      this.ctx.fillText(level.description, 16, 66);
+    }
   }
 
 }
