@@ -6,7 +6,7 @@ import { Player } from './entities/player.js';
 import { Enemy } from './entities/enemy.js';
 import { PhysicsEngine } from './entities/physics.js';
 import { AsciiLoader } from './levels/asciiLoader.js';
-import { PrimitiveRenderer } from './render/primitiveRenderer.js';
+import { SpriteRenderer } from './render/spriteRenderer.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -36,7 +36,7 @@ canvas.height = CONFIG.CANVAS_HEIGHT;
 const input = new InputHandler();
 const camera = new Camera();
 const sound = new SoundManager();
-const renderer = new PrimitiveRenderer(ctx);
+const renderer = new SpriteRenderer(ctx);
 
 let currentLevelNumber = 1;
 let level = null;
